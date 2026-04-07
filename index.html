@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Uber ML Journey Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+header{background:linear-gradient(135deg,#1e3a5f,#0f172a);padding:18px 16px;border-bottom:1px solid #1e293b}
+h1{font-size:20px;font-weight:800;color:#f8fafc}
+.sub{font-size:12px;color:#64748b;margin-top:3px}
+.stats{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap}
+.stat{background:#1e293b;border-radius:8px;padding:6px 12px;border-left:3px solid var(--c)}
+.stat .sl{font-size:10px;color:#64748b}
+.stat .sv{font-size:13px;font-weight:700;color:var(--c)}
+nav{display:flex;gap:4px;padding:12px 16px 0;border-bottom:1px solid #1e293b;flex-wrap:wrap;background:#0f172a;position:sticky;top:0;z-index:10}
+.tabBtn{padding:7px 13px;border:none;cursor:pointer;font-size:12px;font-weight:700;border-radius:6px 6px 0 0;background:transparent;color:#64748b;transition:all .2s}
+.tabBtn.active{background:#1d4ed8;color:#fff}
+#body{padding:16px}
+.card{background:#1e293b;border-radius:10px;padding:14px;margin-bottom:10px}
+.badge{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700}
+.weekBtns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.wBtn{padding:5px 12px;border-radius:20px;border:1px solid #334155;background:transparent;color:#94a3b8;cursor:pointer;font-size:12px;font-weight:600}
+.wBtn.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.dayCard{border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#1e293b;border-left:4px solid #475569}
+.dayRow{display:flex;align-items:flex-start;gap:10px}
+.chk{width:20px;height:20px;min-width:20px;border-radius:4px;border:2px solid #475569;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.chk.done{background:#22c55e;border-color:#22c55e}
+.chk.done::after{content:"✓";color:#fff;font-size:11px;font-weight:800}
+.task{font-size:13px;color:#cbd5e1;margin:4px 0}
+.deliverable{font-size:12px;color:#22c55e;margin-top:4px}
+a.res{color:#60a5fa;font-size:11px;display:inline-block;margin-top:4px}
+.label{font-size:11px;color:#64748b;margin-bottom:2px}
+.val{font-size:13px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.sectionTitle{font-weight:700;font-size:14px;color:#94a3b8;margin:16px 0 10px}
+.fear{border-left:3px solid #f59e0b;padding:14px;background:#1e293b;border-radius:10px;margin-bottom:16px}
+.fear h3{color:#f59e0b;font-size:13px;margin-bottom:8px}
+.fear p{font-size:13px;color:#cbd5e1;line-height:1.7}
+.strength{display:flex;gap:12px;background:#1e293b;border-radius:10px;padding:14px;margin-bottom:10px}
+.strength .icon{font-size:24px}
+.strength h4{font-size:14px;font-weight:700;margin-bottom:3px}
+.strength p{font-size:13px;color:#94a3b8}
+.projCard{border-radius:10px;padding:14px;background:#1e293b;margin-bottom:10px;border-left:4px solid #475569}
+.projCard .stack{font-size:12px;color:#64748b;margin:4px 0}
+.projCard .uber{font-size:12px;color:#22c55e}
+.projCard .repo{font-size:12px;color:#3b82f6;margin-top:4px}
+code{background:#0f172a;padding:1px 6px;border-radius:4px}
+.wgoal{display:flex;align-items:center;gap:12px;background:#1e293b;border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.wnum{width:32px;height:32px;border-radius:50%;background:#1d4ed8;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+.checkin{border-left:3px solid #f59e0b;background:#1e293b;border-radius:10px;padding:14px;margin-top:16px}
+.checkin h3{color:#f59e0b;font-size:13px;font-weight:700;margin-bottom:8px}
+.checkin p{font-size:13px;color:#94a3b8;line-height:1.9}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎯 Your ML Transition Master Plan</h1>
+  <div class="sub">Personalized · Uber-Aligned · 6–8 AM Daily · 3 Months</div>
+  <div class="stats">
+    <div class="stat" style="--c:#22c55e"><div class="sl">Days Completed</div><div class="sv" id="doneCount">0/81</div></div>
+    <div class="stat" style="--c:#3b82f6"><div class="sl">Study Window</div><div class="sv">6–8 AM</div></div>
+    <div class="stat" style="--c:#a855f7"><div class="sl">Daily Time</div><div class="sv">1hr weekday · 2hr weekend</div></div>
+    <div class="stat" style="--c:#ef4444"><div class="sl">Goal</div><div class="sv">Uber Applied AI</div></div>
+  </div>
+</header>
+
+<nav id="nav"></nav>
+<div id="body"></div>
+
+<script>
+const TABS = ["Profile","Month 1","Month 2","Month 3","Projects","Weekly Goals"];
+const DAY_COLORS = {Mon:"#3b82f6",Tue:"#a855f7",Wed:"#22c55e",Thu:"#eab308",Fri:"#ef4444",Sat:"#f97316",Sun:"#06b6d4"};
+const PROJ_COLORS = ["#22c55e","#22c55e","#3b82f6","#a855f7","#ef4444","#6b7280"];
+
+const M1=[
+  {week:1,day:"Mon",focus:"Python for ML",task:"Variables, data types, f-strings",resource:"https://www.kaggle.com/learn/python",time:"60 min",deliverable:"Write 20 lines: variables + print formatting"},
+  {week:1,day:"Tue",focus:"Python for ML",task:"Lists, tuples, sets, dicts",resource:"https://www.kaggle.com/learn/python",time:"60 min",deliverable:"Create a dict of 5 Uber ride records"},
+  {week:1,day:"Wed",focus:"Python for ML",task:"Loops: for, while, list comprehensions",resource:"https://www.kaggle.com/learn/python",time:"60 min",deliverable:"Loop through ride records, print fare > 100"},
+  {week:1,day:"Thu",focus:"Python for ML",task:"Functions, args, return values",resource:"https://www.kaggle.com/learn/python",time:"60 min",deliverable:"Write calculate_fare(distance, surge) function"},
+  {week:1,day:"Fri",focus:"Python for ML",task:"File I/O + error handling (try/except)",resource:"https://www.kaggle.com/learn/python",time:"60 min",deliverable:"Read a CSV manually, handle missing file error"},
+  {week:1,day:"Sat",focus:"LeetCode",task:"Two Sum + Palindrome Number",resource:"https://leetcode.com/problems/two-sum/",time:"90 min",deliverable:"Solve both, write WHY it works in comments"},
+  {week:1,day:"Sun",focus:"Weekly Review",task:"Push Week 1 code to GitHub + update tracker",resource:"https://github.com",time:"60 min",deliverable:"GitHub repo: python-ml-foundations (Week 1 folder)"},
+  {week:2,day:"Mon",focus:"NumPy",task:"Arrays, shape, reshape, indexing",resource:"https://numpy.org/doc/stable/user/quickstart.html",time:"60 min",deliverable:"Create 3 NumPy arrays, slice them"},
+  {week:2,day:"Tue",focus:"NumPy",task:"Math ops: mean, std, dot product",resource:"https://numpy.org/doc/stable/user/quickstart.html",time:"60 min",deliverable:"Calculate mean fare from array of 20 values"},
+  {week:2,day:"Wed",focus:"Pandas",task:"DataFrames, read_csv, head, info, describe",resource:"https://www.kaggle.com/learn/pandas",time:"60 min",deliverable:"Load Titanic CSV, print shape and dtypes"},
+  {week:2,day:"Thu",focus:"Pandas",task:"Filtering, groupby, value_counts",resource:"https://www.kaggle.com/learn/pandas",time:"60 min",deliverable:"Group Titanic by class, find survival rate"},
+  {week:2,day:"Fri",focus:"Pandas",task:"Handling nulls: fillna, dropna, isnull",resource:"https://www.kaggle.com/learn/pandas",time:"60 min",deliverable:"Clean Titanic dataset, no nulls remaining"},
+  {week:2,day:"Sat",focus:"LeetCode",task:"Valid Palindrome + Contains Duplicate",resource:"https://leetcode.com/problems/valid-palindrome/",time:"90 min",deliverable:"Solve both + push to GitHub"},
+  {week:2,day:"Sun",focus:"Weekly Review",task:"Week 2 push + LinkedIn post: 'Day 14 of ML journey'",resource:"https://linkedin.com",time:"60 min",deliverable:"First public LinkedIn post about your journey"},
+  {week:3,day:"Mon",focus:"Visualization",task:"Matplotlib: line, bar, scatter plots",resource:"https://matplotlib.org/stable/tutorials/index.html",time:"60 min",deliverable:"Plot 3 different charts on Titanic data"},
+  {week:3,day:"Tue",focus:"Visualization",task:"Seaborn: heatmap, pairplot, histplot",resource:"https://seaborn.pydata.org/tutorial.html",time:"60 min",deliverable:"Correlation heatmap of numeric Titanic features"},
+  {week:3,day:"Wed",focus:"Math Intuition",task:"Linear Algebra – vectors & matrices (visual only)",resource:"https://www.youtube.com/watch?v=fNk_zzaMoSs",time:"60 min",deliverable:"Write 5 sentences: what is a matrix in ML terms"},
+  {week:3,day:"Thu",focus:"Math Intuition",task:"Probability basics: mean, variance, distributions",resource:"https://www.khanacademy.org/math/statistics-probability",time:"60 min",deliverable:"Calculate mean & std of a dataset in Python"},
+  {week:3,day:"Fri",focus:"Mini Project Start",task:"EDA on Uber Rides Dataset (Kaggle)",resource:"https://www.kaggle.com/datasets/zusmani/uberdrives",time:"60 min",deliverable:"Load dataset, clean nulls, describe stats"},
+  {week:3,day:"Sat",focus:"Mini Project",task:"Plot 5 insights from Uber rides data",resource:"https://www.kaggle.com/datasets/zusmani/uberdrives",time:"90 min",deliverable:"5 matplotlib/seaborn plots with titles"},
+  {week:3,day:"Sun",focus:"Weekly Review",task:"Push project + write README for repo",resource:"https://github.com",time:"60 min",deliverable:"README: Problem, Dataset, Insights, Charts"},
+  {week:4,day:"Mon",focus:"ML Concepts",task:"What is ML? Types: supervised, unsupervised, RL",resource:"https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",time:"60 min",deliverable:"Write definitions in your own words"},
+  {week:4,day:"Tue",focus:"Linear Regression",task:"Intuition: line of best fit, cost function",resource:"https://www.youtube.com/watch?v=nk2CQITm_eo",time:"60 min",deliverable:"Explain linear regression like you'd tell a friend"},
+  {week:4,day:"Wed",focus:"Linear Regression",task:"Code: sklearn LinearRegression on Uber data",resource:"https://scikit-learn.org/stable/modules/linear_model.html",time:"60 min",deliverable:"Predict fare from distance, print MAE"},
+  {week:4,day:"Thu",focus:"Model Evaluation",task:"Train/test split, MAE, RMSE, R²",resource:"https://scikit-learn.org/stable/modules/model_evaluation.html",time:"60 min",deliverable:"Evaluate your model, print 3 metrics"},
+  {week:4,day:"Fri",focus:"LeetCode",task:"Best Time to Buy/Sell Stock + Reverse String",resource:"https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",time:"60 min",deliverable:"Solve both + explain time complexity"},
+  {week:4,day:"Sat",focus:"Month 1 Project",task:"Finalize Uber EDA + Fare Prediction notebook",resource:"https://github.com",time:"90 min",deliverable:"Clean notebook: EDA → Model → Metrics → Insights"},
+  {week:4,day:"Sun",focus:"Month 1 Review",task:"Weekly review + LinkedIn post: Month 1 done",resource:"https://linkedin.com",time:"60 min",deliverable:"Post: what you built, learned, what's next"},
+];
+
+const M2=[
+  {week:5,day:"Mon",focus:"Logistic Regression",task:"Classification intuition + sigmoid function",resource:"https://www.youtube.com/watch?v=yIYKR4sgzI8",time:"60 min",deliverable:"Write intuition in your own words"},
+  {week:5,day:"Tue",focus:"Logistic Regression",task:"Code: predict Titanic survival",resource:"https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression",time:"60 min",deliverable:"Train model, print accuracy + confusion matrix"},
+  {week:5,day:"Wed",focus:"Decision Trees",task:"Intuition: splitting, Gini impurity",resource:"https://www.youtube.com/watch?v=7VeUPuFGJHk",time:"60 min",deliverable:"Explain Gini impurity in plain English"},
+  {week:5,day:"Thu",focus:"Decision Trees",task:"Code: DecisionTreeClassifier on Titanic",resource:"https://scikit-learn.org/stable/modules/tree.html",time:"60 min",deliverable:"Plot tree depth=3, explain splits"},
+  {week:5,day:"Fri",focus:"LeetCode",task:"Move Zeroes + Product of Array Except Self",resource:"https://leetcode.com/problems/move-zeroes/",time:"60 min",deliverable:"Solve both, explain O(n) approach"},
+  {week:5,day:"Sat",focus:"Random Forest",task:"Ensemble intuition + RandomForestClassifier",resource:"https://scikit-learn.org/stable/modules/ensemble.html",time:"90 min",deliverable:"Compare DT vs RF accuracy on Titanic"},
+  {week:5,day:"Sun",focus:"Review",task:"Push code + compare all 3 models",resource:"https://github.com",time:"60 min",deliverable:"Notebook: 3 models, 3 metrics, 1 winner"},
+  {week:6,day:"Mon",focus:"Feature Engineering",task:"Encoding categoricals, StandardScaler",resource:"https://www.kaggle.com/learn/feature-engineering",time:"60 min",deliverable:"Encode 2 categorical columns, scale numeric"},
+  {week:6,day:"Tue",focus:"Feature Engineering",task:"Feature importance from Random Forest",resource:"https://scikit-learn.org/stable/modules/ensemble.html",time:"60 min",deliverable:"Bar chart of top 5 features"},
+  {week:6,day:"Wed",focus:"XGBoost",task:"Boosting intuition + XGBClassifier",resource:"https://xgboost.readthedocs.io/en/stable/tutorials/model.html",time:"60 min",deliverable:"Train XGBoost, compare with RF"},
+  {week:6,day:"Thu",focus:"Hyperparameter Tuning",task:"GridSearchCV on XGBoost",resource:"https://scikit-learn.org/stable/modules/grid_search.html",time:"60 min",deliverable:"Find best params, print improvement"},
+  {week:6,day:"Fri",focus:"LeetCode",task:"Maximum Subarray + Valid Anagram",resource:"https://leetcode.com/problems/maximum-subarray/",time:"60 min",deliverable:"Solve both, explain Kadane's algorithm"},
+  {week:6,day:"Sat",focus:"ML Project",task:"Fare Prediction v2: add features, compare models",resource:"https://www.kaggle.com/datasets/zusmani/uberdrives",time:"90 min",deliverable:"Best model with best features, documented"},
+  {week:6,day:"Sun",focus:"Review",task:"LinkedIn post: ML models comparison",resource:"https://linkedin.com",time:"60 min",deliverable:"Post with chart screenshot"},
+  {week:7,day:"Mon",focus:"Clustering",task:"KMeans intuition + code on Uber data",resource:"https://scikit-learn.org/stable/modules/clustering.html",time:"60 min",deliverable:"Cluster Uber rides into 3 groups, plot"},
+  {week:7,day:"Tue",focus:"PCA",task:"Dimensionality reduction intuition",resource:"https://www.youtube.com/watch?v=FgakZw6K1QQ",time:"60 min",deliverable:"Apply PCA to dataset, explain variance retained"},
+  {week:7,day:"Wed",focus:"PyTorch Intro",task:"Tensors, operations, autograd basics",resource:"https://pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html",time:"60 min",deliverable:"Create tensors, perform 5 operations"},
+  {week:7,day:"Thu",focus:"PyTorch",task:"Build first neural network (2 layers)",resource:"https://pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html",time:"60 min",deliverable:"Model class defined, forward pass working"},
+  {week:7,day:"Fri",focus:"LeetCode",task:"Valid Parentheses + Min Stack",resource:"https://leetcode.com/problems/valid-parentheses/",time:"60 min",deliverable:"Solve both using stack"},
+  {week:7,day:"Sat",focus:"PyTorch",task:"Train NN on Titanic tabular data",resource:"https://pytorch.org/tutorials/",time:"90 min",deliverable:"Training loop runs, print loss per epoch"},
+  {week:7,day:"Sun",focus:"Review",task:"Push all code + GitHub README updates",resource:"https://github.com",time:"60 min",deliverable:"All repos have updated READMEs"},
+  {week:8,day:"Mon",focus:"CNN Basics",task:"Convolution intuition + layers explained",resource:"https://www.youtube.com/watch?v=aircAruvnKk",time:"60 min",deliverable:"Draw/describe CNN architecture in notes"},
+  {week:8,day:"Tue",focus:"CNN",task:"Build CNN for MNIST in PyTorch",resource:"https://pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html",time:"60 min",deliverable:"Model defined, input shape correct"},
+  {week:8,day:"Wed",focus:"CNN",task:"Training loop, loss curves, overfitting check",resource:"https://pytorch.org/tutorials/",time:"60 min",deliverable:"Plot train vs val loss curve"},
+  {week:8,day:"Thu",focus:"Evaluation",task:"Confusion matrix, precision, recall, F1",resource:"https://scikit-learn.org/stable/modules/model_evaluation.html",time:"60 min",deliverable:"Print full classification report"},
+  {week:8,day:"Fri",focus:"LeetCode",task:"Top K Frequent Elements + Subarray Sum Equals K",resource:"https://leetcode.com/problems/top-k-frequent-elements/",time:"60 min",deliverable:"Solve both, explain heap usage"},
+  {week:8,day:"Sat",focus:"Month 2 Project",task:"Image Classifier: MNIST CNN – full clean notebook",resource:"https://github.com",time:"90 min",deliverable:"Notebook: architecture → training → evaluation"},
+  {week:8,day:"Sun",focus:"Month 2 Review",task:"LinkedIn post: built my first neural network",resource:"https://linkedin.com",time:"60 min",deliverable:"Post with loss curve image"},
+];
+
+const M3=[
+  {week:9,day:"Mon",focus:"Tokenization",task:"How text becomes numbers, BPE, WordPiece",resource:"https://huggingface.co/course/chapter2/4",time:"60 min",deliverable:"Tokenize 5 sentences, print token IDs"},
+  {week:9,day:"Tue",focus:"Embeddings",task:"Word2Vec intuition + HuggingFace tokenizers",resource:"https://jalammar.github.io/illustrated-word2vec/",time:"60 min",deliverable:"Get embedding for a word, check similarity"},
+  {week:9,day:"Wed",focus:"Attention",task:"Self-attention mechanism (visual guide)",resource:"https://jalammar.github.io/illustrated-transformer/",time:"60 min",deliverable:"Explain attention in 5 sentences"},
+  {week:9,day:"Thu",focus:"Transformers",task:"BERT architecture deep dive",resource:"https://jalammar.github.io/illustrated-bert/",time:"60 min",deliverable:"Diagram BERT layers in notes"},
+  {week:9,day:"Fri",focus:"LeetCode",task:"Binary Tree Inorder + Max Depth of Binary Tree",resource:"https://leetcode.com/problems/binary-tree-inorder-traversal/",time:"60 min",deliverable:"Solve both using recursion"},
+  {week:9,day:"Sat",focus:"HuggingFace",task:"Load BERT, run inference on text",resource:"https://huggingface.co/course/chapter2/2",time:"90 min",deliverable:"Run sentiment pipeline on 10 sentences"},
+  {week:9,day:"Sun",focus:"Review",task:"Push + LinkedIn: learning transformers",resource:"https://linkedin.com",time:"60 min",deliverable:"Post: what transformers are and why they matter"},
+  {week:10,day:"Mon",focus:"Fine-tuning",task:"Fine-tune BERT on sentiment dataset",resource:"https://huggingface.co/docs/transformers/training",time:"60 min",deliverable:"Training loop runs on SST-2 dataset"},
+  {week:10,day:"Tue",focus:"Fine-tuning",task:"Evaluate fine-tuned model, print metrics",resource:"https://huggingface.co/docs/transformers/training",time:"60 min",deliverable:"Accuracy + F1 on validation set"},
+  {week:10,day:"Wed",focus:"LLM Basics",task:"GPT architecture, tokens, temperature, top-p",resource:"https://platform.openai.com/docs/guides/gpt",time:"60 min",deliverable:"Explain temperature vs top-p in own words"},
+  {week:10,day:"Thu",focus:"Prompt Engineering",task:"Zero-shot, few-shot, chain-of-thought prompting",resource:"https://www.promptingguide.ai/",time:"60 min",deliverable:"Write 3 prompts: zero-shot, few-shot, CoT"},
+  {week:10,day:"Fri",focus:"LeetCode",task:"Climbing Stairs + House Robber (DP intro)",resource:"https://leetcode.com/problems/climbing-stairs/",time:"60 min",deliverable:"Solve both, explain DP pattern"},
+  {week:10,day:"Sat",focus:"NLP Project",task:"Text classifier: support ticket routing",resource:"https://huggingface.co/datasets",time:"90 min",deliverable:"Fine-tuned classifier, 85%+ accuracy"},
+  {week:10,day:"Sun",focus:"Review",task:"Push project + architecture diagram in README",resource:"https://github.com",time:"60 min",deliverable:"README with model card"},
+  {week:11,day:"Mon",focus:"RAG Concepts",task:"Embeddings, vector search, retrieval pipeline",resource:"https://python.langchain.com/docs/use_cases/question_answering/",time:"60 min",deliverable:"Explain RAG vs fine-tuning tradeoffs"},
+  {week:11,day:"Tue",focus:"Vector DBs",task:"FAISS setup + similarity search",resource:"https://faiss.ai/index.html",time:"60 min",deliverable:"Index 50 sentences, retrieve top-3 similar"},
+  {week:11,day:"Wed",focus:"LangChain",task:"RAG pipeline: PDF → chunks → embed → retrieve",resource:"https://python.langchain.com/docs/use_cases/question_answering/",time:"60 min",deliverable:"Pipeline loads PDF and retrieves chunks"},
+  {week:11,day:"Thu",focus:"LangChain",task:"Add LLM to pipeline: answer from context",resource:"https://python.langchain.com/docs/",time:"60 min",deliverable:"Ask 3 questions, get grounded answers"},
+  {week:11,day:"Fri",focus:"LeetCode",task:"Number of Islands + Coin Change",resource:"https://leetcode.com/problems/number-of-islands/",time:"60 min",deliverable:"Solve both, explain DFS and DP"},
+  {week:11,day:"Sat",focus:"RAG Project",task:"Doc Q&A chatbot: upload PDF, ask questions",resource:"https://python.langchain.com/docs/",time:"90 min",deliverable:"Working chatbot on a real PDF"},
+  {week:11,day:"Sun",focus:"Review",task:"Demo video of chatbot + LinkedIn post",resource:"https://linkedin.com",time:"60 min",deliverable:"Short screen recording posted on LinkedIn"},
+  {week:12,day:"Mon",focus:"FastAPI",task:"Build REST API that serves your ML model",resource:"https://fastapi.tiangolo.com/tutorial/",time:"60 min",deliverable:"POST /predict returns model output"},
+  {week:12,day:"Tue",focus:"Docker",task:"Containerize your FastAPI app",resource:"https://docs.docker.com/get-started/",time:"60 min",deliverable:"docker build + docker run works locally"},
+  {week:12,day:"Wed",focus:"Monitoring",task:"Log predictions with MLflow",resource:"https://mlflow.org/docs/latest/tracking.html",time:"60 min",deliverable:"MLflow UI shows experiment runs"},
+  {week:12,day:"Thu",focus:"Portfolio",task:"Update GitHub: clean READMEs for all projects",resource:"https://github.com",time:"60 min",deliverable:"Every repo has: problem, stack, results, diagram"},
+  {week:12,day:"Fri",focus:"LinkedIn",task:"Optimize LinkedIn: headline, about, skills",resource:"https://linkedin.com",time:"60 min",deliverable:"Headline: ML Engineer | BITS Pilani MTech | ..."},
+  {week:12,day:"Sat",focus:"Capstone",task:"Deploy chatbot on Hugging Face Spaces",resource:"https://huggingface.co/spaces",time:"90 min",deliverable:"Live URL accessible from any device"},
+  {week:12,day:"Sun",focus:"3-Month Review",task:"Full review: what you built, gaps, Month 4 plan",resource:"",time:"60 min",deliverable:"Write your Month 4 goals"},
+];
+
+const PROJECTS=[
+  {month:1,name:"Uber EDA + Fare Predictor",stack:"Pandas, Matplotlib, Scikit-learn",uber:"Directly mirrors Uber's ETA/pricing models",github:"uber-fare-prediction"},
+  {month:2,name:"Titanic Survivor: Model Comparison",stack:"Logistic Reg, RF, XGBoost, PyTorch",uber:"Shows ML engineering depth + evaluation thinking",github:"ml-model-comparison"},
+  {month:2,name:"MNIST Image Classifier (CNN)",stack:"PyTorch, CNN",uber:"Deep learning foundations — Uber uses CV",github:"cnn-image-classifier"},
+  {month:3,name:"Support Ticket Text Classifier",stack:"HuggingFace BERT",uber:"Uber uses NLP for support automation",github:"bert-text-classifier"},
+  {month:3,name:"Document Q&A Chatbot (RAG)",stack:"LangChain, FAISS, OpenAI/Mistral",uber:"Core GenAI use case in Uber Applied AI",github:"rag-doc-chatbot"},
+  {month:3,name:"Deployed ML API",stack:"FastAPI, Docker, HF Spaces",uber:"Production thinking — Uber interview bar",github:"ml-api-deployment"},
+];
+
+const WEEKLY_GOALS=[
+  {week:1,goal:"Python fluency — write code without Googling syntax"},
+  {week:2,goal:"Pandas mastery — load, clean, explore any dataset"},
+  {week:3,goal:"Visualization + math intuition — see data, understand it"},
+  {week:4,goal:"First ML model — explain it, evaluate it, improve it"},
+  {week:5,goal:"Classification models — 3 algorithms, compare them"},
+  {week:6,goal:"Feature engineering + XGBoost — think like a data scientist"},
+  {week:7,goal:"PyTorch basics — tensors and first neural network"},
+  {week:8,goal:"CNN trained and evaluated — deep learning milestone"},
+  {week:9,goal:"Transformers understood — not just used, but explained"},
+  {week:10,goal:"Fine-tuned BERT + prompt engineering basics"},
+  {week:11,goal:"RAG pipeline built end-to-end — real GenAI project"},
+  {week:12,goal:"Deployed app live + portfolio ready + LinkedIn optimized"},
+];
+
+let currentTab = "Profile";
+let currentWeek = 1;
+let done = JSON.parse(localStorage.getItem("mlDone")||"{}");
+
+function saveDone(){ localStorage.setItem("mlDone", JSON.stringify(done)); }
+function updateCount(){
+  const total = M1.length + M2.length + M3.length;
+  const n = Object.values(done).filter(Boolean).length;
+  document.getElementById("doneCount").textContent = n+"/"+total;
+}
+
+function renderNav(){
+  const nav = document.getElementById("nav");
+  nav.innerHTML = TABS.map(t=>`<button class="tabBtn${t===currentTab?" active":""}" onclick="switchTab('${t}')">${t}</button>`).join("");
+}
+
+function switchTab(t){
+  currentTab = t;
+  if(t==="Month 1") currentWeek=1;
+  if(t==="Month 2") currentWeek=5;
+  if(t==="Month 3") currentWeek=9;
+  renderNav();
+  renderBody();
+}
+
+function renderDays(data){
+  const weeks = [...new Set(data.map(d=>d.week))];
+  let html = `<div class="weekBtns">${weeks.map(w=>`<button class="wBtn${w===currentWeek?" active":""}" onclick="setWeek(${w},'${currentTab}')"">Week ${w}</button>`).join("")}</div>`;
+  data.filter(d=>d.week===currentWeek).forEach(d=>{
+    const key=`${d.week}-${d.day}`;
+    const isDone=done[key];
+    const c=DAY_COLORS[d.day]||"#475569";
+    html+=`<div class="dayCard" style="border-left-color:${c};opacity:${isDone?0.7:1}">
+      <div class="dayRow">
+        <div class="chk${isDone?" done":""}" onclick="toggle('${key}')"></div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+            <span class="badge" style="background:${c}22;color:${c};border:1px solid ${c}44">${d.day}</span>
+            <span style="font-weight:700;font-size:13px">${d.focus}</span>
+            ${d.time?`<span style="font-size:11px;color:#64748b">⏱ ${d.time}</span>`:""}
+          </div>
+          <div class="task">${d.task}</div>
+          ${d.deliverable?`<div class="deliverable">✅ ${d.deliverable}</div>`:""}
+          ${d.resource?`<a class="res" href="${d.resource}" target="_blank">🔗 Resource →</a>`:""}
+        </div>
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+function setWeek(w, tab){
+  currentWeek = w;
+  currentTab = tab;
+  renderBody();
+}
+
+function toggle(key){
+  done[key]=!done[key];
+  saveDone();
+  updateCount();
+  renderBody();
+}
+
+function renderBody(){
+  const b = document.getElementById("body");
+  if(currentTab==="Profile"){
+    b.innerHTML=`
+    <div class="fear"><h3>⚠️ Your Fear — Addressed Once, Then We Move On</h3>
+    <p>You are <strong>not too old</strong>. You are not too late. You have 3.5 years of real engineering, an active MTech in AI/ML from BITS Pilani, and Apex coding experience that most ML beginners don't have. The engineers at Uber Applied AI are not all CS PhDs — many switched domains. What separated them was consistency and execution. That starts today.</p></div>
+    <div class="sectionTitle">YOUR PROFILE</div>
+    <div class="grid2">
+      ${[["Current Role","Salesforce Developer @ ZS Associates (3.5 yrs)"],["Education","MTech AI/ML – BITS Pilani (Sem 3)"],["Python Level","Basic scripts"],["Math Foundation","Weak – needs rebuilding"],["Study Window","6–8 AM daily"],["Daily Commitment","1 hr weekday · 2 hrs weekend"],["GitHub","Exists – no ML repos yet"],["Learning Style","Structured step-by-step"]].map(([l,v])=>`<div class="card"><div class="label">${l}</div><div class="val">${v}</div></div>`).join("")}
+    </div>
+    <div class="sectionTitle">YOUR HIDDEN STRENGTHS</div>
+    ${[["⚡","Apex + Automation","You already think in logic, triggers, and APIs — that's engineering muscle most ML beginners don't have."],["🎓","MTech at BITS Pilani","LLMs, MLOps, SE for ML — you're studying exactly what Uber hires for. Use every assignment as a portfolio piece."],["🏗️","3.5 Years Engineering","You understand production systems, deadlines, and collaboration. That's rare in ML candidates."],["🐍","Basic Python","Not zero. You can write scripts — we accelerate from here, not from scratch."]].map(([icon,title,desc])=>`<div class="strength"><div class="icon">${icon}</div><div><h4>${title}</h4><p>${desc}</p></div></div>`).join("")}
+    <div class="sectionTitle">RECOMMENDED ELECTIVES (Sem 3)</div>
+    ${["LLMs for Generative AI","MLOps","SE for ML","Multimodal Info Retrieval"].map((e,i)=>`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="color:#22c55e;font-weight:800">#${i+1}</span><span style="font-size:13px;font-weight:600">${e}</span></div>`).join("")}`;
+  } else if(currentTab==="Month 1"){
+    b.innerHTML=renderDays(M1);
+  } else if(currentTab==="Month 2"){
+    b.innerHTML=renderDays(M2);
+  } else if(currentTab==="Month 3"){
+    b.innerHTML=renderDays(M3);
+  } else if(currentTab==="Projects"){
+    b.innerHTML=`<div style="font-size:13px;color:#64748b;margin-bottom:14px">6 projects in 3 months. Each one is Uber-relevant and interview-ready.</div>`+
+    PROJECTS.map((p,i)=>`<div class="projCard" style="border-left-color:${PROJ_COLORS[i]}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+        <span class="badge" style="background:${PROJ_COLORS[i]}22;color:${PROJ_COLORS[i]};border:1px solid ${PROJ_COLORS[i]}44">Month ${p.month}</span>
+        <span style="font-weight:700;font-size:14px">${p.name}</span>
+      </div>
+      <div class="stack">🛠 Stack: ${p.stack}</div>
+      <div class="uber">🚀 Uber relevance: ${p.uber}</div>
+      <div class="repo">📁 GitHub repo: <code>${p.github}</code></div>
+    </div>`).join("");
+  } else if(currentTab==="Weekly Goals"){
+    b.innerHTML=`<div style="font-size:13px;color:#64748b;margin-bottom:14px">One clear goal per week. Check in every Sunday.</div>`+
+    WEEKLY_GOALS.map(w=>`<div class="wgoal"><div class="wnum">W${w.week}</div><div style="font-size:13px;color:#cbd5e1">${w.goal}</div></div>`).join("")+
+    `<div class="checkin"><h3>📅 Sunday Check-In Rules</h3><p>Every Sunday, tell me:<br>1. What did you complete this week?<br>2. What was the hardest part?<br>3. What did you push to GitHub?<br>4. Did you post on LinkedIn?<br><br>I'll review and adjust the next week if needed.</p></div>`;
+  }
+}
+
+renderNav();
+renderBody();
+updateCount();
+</script>
+</body>
+</html>
